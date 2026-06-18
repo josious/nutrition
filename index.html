@@ -316,13 +316,49 @@ function mealTotal(mealKey){
 function fmt(n, d=1){ return (Math.round(n*Math.pow(10,d))/Math.pow(10,d)).toLocaleString('en-US'); }
 function pct(n){ return Math.round(n*100)+'%'; }
 
-function render(){
-  const app = document.getElementById('app');
+function computeDerived(){
   const t = computeTotals();
   const s = state.daily.settings;
   const proteinTarget = s.weight * s.proteinPerKg;
   const energyPct = s.tdee>0 ? t.kcal/s.tdee : 0;
   const proteinPct = proteinTarget>0 ? t.protein/proteinTarget : 0;
+  return {t,s,proteinTarget,energyPct,proteinPct};
+}
+
+function labelInnerHTML(){
+  const {t,s,proteinTarget,energyPct,proteinPct} = computeDerived();
+  return `
+    <div class="label-title">ข้อมูลโภชนาการ — วันนี้</div>
+    <div class="label-sub">รวม ${MEAL_ORDER.reduce((n,m)=>n+(state.daily.meals[m]||[]).length,0)} รายการ จาก ${MEAL_ORDER.filter(m=>(state.daily.meals[m]||[]).length).length} มื้อ</div>
+    <hr class="rule-thick">
+    <div class="energy-row">
+      <div><span class="energy-label">พลังงานทั้งหมด</span></div>
+      <div style="text-align:right">
+        <span class="energy-value">${fmt(t.kcal,0)}</span><span class="energy-unit">kcal</span>
+      </div>
+    </div>
+    <div style="display:flex; justify-content:flex-end; margin-top:-6px;">
+      <span class="energy-pct" style="color:${energyPct>1?'var(--rust)':'var(--green)'}">${pct(energyPct)} ของเป้าหมาย TDEE ส่วนตัว (${fmt(s.tdee,0)} kcal)</span>
+    </div>
+    <hr class="rule-mid">
+    ${nutrientRow('โปรตีน', t.protein,'g', proteinPct, `เป้าหมายส่วนตัว ${fmt(proteinTarget,0)}g`)}
+    ${nutrientRow('ไขมันทั้งหมด', t.fat,'g', t.fat/REF.fat, '% Thai RDI')}
+    ${nutrientRow('คาร์โบไฮเดรตทั้งหมด', t.carb,'g', t.carb/REF.carb, '% Thai RDI')}
+    ${nutrientRow('— ใยอาหาร', t.fiber,'g', t.fiber/REF.fiber, '% Thai RDI', true)}
+    ${nutrientRow('โซเดียม', t.sodium,'mg', t.sodium/REF.sodium, '% Thai RDI')}
+    ${nutrientRow('คอเลสเตอรอล', t.chol,'mg', t.chol/REF.chol, '% RDI ประมาณ')}
+    <div class="label-footnote">*ร้อยละ Thai RDI อ้างอิงค่าแนะนำมาตรฐานสำหรับพลังงาน 2,000 kcal/วัน ส่วนพลังงานและโปรตีนใช้เป้าหมายส่วนตัวที่ตั้งไว้ด้านบนแทน</div>
+  `;
+}
+
+function updateLabelPanel(){
+  const panel = document.getElementById('labelPanel');
+  if(panel) panel.innerHTML = labelInnerHTML();
+}
+
+function render(){
+  const app = document.getElementById('app');
+  const s = state.daily.settings;
 
   app.innerHTML = `
     <div class="eyebrow">บันทึกประจำวัน · เฉพาะอาหารที่กินประจำ</div>
@@ -338,30 +374,7 @@ function render(){
       </div>
     </div>
 
-    <div class="label">
-      <div class="label-title">ข้อมูลโภชนาการ — วันนี้</div>
-      <div class="label-sub">รวม ${MEAL_ORDER.reduce((n,m)=>n+(state.daily.meals[m]||[]).length,0)} รายการ จาก ${MEAL_ORDER.filter(m=>(state.daily.meals[m]||[]).length).length} มื้อ</div>
-      <hr class="rule-thick">
-      <div class="energy-row">
-        <div><span class="energy-label">พลังงานทั้งหมด</span></div>
-        <div style="text-align:right">
-          <span class="energy-value">${fmt(t.kcal,0)}</span><span class="energy-unit">kcal</span>
-        </div>
-      </div>
-      <div style="display:flex; justify-content:flex-end; margin-top:-6px;">
-        <span class="energy-pct" style="color:${energyPct>1?'var(--rust)':'var(--green)'}">${pct(energyPct)} ของเป้าหมาย TDEE ส่วนตัว (${fmt(s.tdee,0)} kcal)</span>
-      </div>
-      <hr class="rule-mid">
-
-      ${nutrientRow('โปรตีน', t.protein,'g', proteinPct, `เป้าหมายส่วนตัว ${fmt(proteinTarget,0)}g`)}
-      ${nutrientRow('ไขมันทั้งหมด', t.fat,'g', t.fat/REF.fat, '% Thai RDI')}
-      ${nutrientRow('คาร์โบไฮเดรตทั้งหมด', t.carb,'g', t.carb/REF.carb, '% Thai RDI')}
-      ${nutrientRow('— ใยอาหาร', t.fiber,'g', t.fiber/REF.fiber, '% Thai RDI', true)}
-      ${nutrientRow('โซเดียม', t.sodium,'mg', t.sodium/REF.sodium, '% Thai RDI')}
-      ${nutrientRow('คอเลสเตอรอล', t.chol,'mg', t.chol/REF.chol, '% RDI ประมาณ')}
-
-      <div class="label-footnote">*ร้อยละ Thai RDI อ้างอิงค่าแนะนำมาตรฐานสำหรับพลังงาน 2,000 kcal/วัน ส่วนพลังงานและโปรตีนใช้เป้าหมายส่วนตัวที่ตั้งไว้ด้านบนแทน</div>
-    </div>
+    <div class="label" id="labelPanel">${labelInnerHTML()}</div>
 
     <div class="section-title">มื้ออาหาร</div>
     <div id="meals"></div>
@@ -391,7 +404,7 @@ function render(){
     document.getElementById(id).addEventListener('input', e=>{
       const map = {setWeight:'weight', setTdee:'tdee', setProtein:'proteinPerKg'};
       state.daily.settings[map[id]] = Number(e.target.value)||0;
-      queueSave(); renderLabelOnly();
+      queueSave(); updateLabelPanel();
     });
   });
 
@@ -412,11 +425,6 @@ function nutrientRow(name, value, unit, ratio, tag, indent){
         <span class="pct-tag">${tag}</span>
       </div>
     </div>`;
-}
-
-function renderLabelOnly(){
-  // cheap full re-render keeps things in sync; app is small enough this is fine
-  render();
 }
 
 function renderMeals(){
@@ -456,8 +464,9 @@ function renderMeals(){
       const row = e.target.closest('.item-row');
       const m = row.dataset.meal, idx = Number(row.dataset.idx);
       state.daily.meals[m][idx].qty = Number(e.target.value)||0;
-      queueSave(); render();
+      queueSave(); updateLabelPanel();
     });
+    inp.addEventListener('change', ()=>{ render(); });
   });
   wrap.querySelectorAll('button[data-role="remove"]').forEach(btn=>{
     btn.addEventListener('click', e=>{
@@ -493,15 +502,16 @@ function renderDb(){
       `).join('')}
     </tbody>
   `;
-  table.querySelectorAll('tr').forEach(tr=>{
+  table.querySelectorAll('tbody tr').forEach(tr=>{
     const id = tr.dataset.id;
     tr.querySelectorAll('input').forEach(inp=>{
-      inp.addEventListener('change', e=>{
+      inp.addEventListener('input', e=>{
         const food = getFood(id);
         const field = e.target.dataset.field;
         food[field] = (field==='name'||field==='unit') ? e.target.value : (Number(e.target.value)||0);
-        queueSave(); renderMeals(); renderLabelTotalsOnlyQuiet();
+        queueSave(); updateLabelPanel();
       });
+      inp.addEventListener('change', ()=>{ render(); });
     });
     const del = tr.querySelector('.del-btn');
     del.addEventListener('click', ()=>{
@@ -513,10 +523,6 @@ function renderDb(){
       queueSave(); render();
     });
   });
-}
-
-function renderLabelTotalsOnlyQuiet(){
-  render();
 }
 
 function onAddFood(){
