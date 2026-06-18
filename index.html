@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ฉลากโภชนาการประจำวัน</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Archivo+Black&family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap');
+
+:root{
+  --paper:#FBFBF7;
+  --ink:#181816;
+  --ink-soft:#5C5C57;
+  --rule:#181816;
+  --green:#2F6B4F;
+  --green-soft:#E4EFE8;
+  --rust:#B5402C;
+  --rust-soft:#F7E6E1;
+  --line:#D9D7CD;
+  --card:#FFFFFF;
+}
+
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background:var(--paper);
+  color:var(--ink);
+  font-family:'Noto Sans Thai',sans-serif;
+  font-size:15px;
+  line-height:1.5;
+  padding:28px 16px 80px;
+}
+.app{max-width:760px;margin:0 auto;}
+
+/* ---------- header ---------- */
+.eyebrow{
+  font-family:'IBM Plex Mono',monospace;
+  font-size:11px;
+  letter-spacing:.12em;
+  text-transform:uppercase;
+  color:var(--ink-soft);
+  margin-bottom:4px;
+}
+h1{
+  font-size:26px;
+  font-weight:700;
+  margin:0 0 4px;
+  letter-spacing:-0.01em;
+}
+.subhead{color:var(--ink-soft); font-size:13.5px; margin-bottom:18px;}
+
+/* ---------- settings ---------- */
+.settings-toggle{
+  display:inline-flex; align-items:center; gap:6px;
+  background:none; border:1px solid var(--line); border-radius:999px;
+  padding:6px 14px; font-family:'Noto Sans Thai'; font-size:13px; color:var(--ink-soft);
+  cursor:pointer; margin-bottom:18px;
+}
+.settings-toggle:hover{border-color:var(--ink-soft);}
+.settings-panel{
+  display:none; background:var(--card); border:1px solid var(--line); border-radius:10px;
+  padding:16px; margin-bottom:18px;
+}
+.settings-panel.open{display:block;}
+.settings-grid{display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px;}
+.field label{display:block; font-size:11.5px; color:var(--ink-soft); margin-bottom:4px;}
+.field input{
+  width:100%; padding:7px 8px; border:1px solid var(--line); border-radius:6px;
+  font-family:'IBM Plex Mono',monospace; font-size:14px; background:#FDFDFB;
+}
+@media (max-width:560px){.settings-grid{grid-template-columns:1fr;}}
+
+/* ---------- label hero ---------- */
+.label{
+  background:var(--card);
+  border:3px solid var(--rule);
+  border-radius:2px;
+  padding:18px 20px 8px;
+  margin-bottom:24px;
+}
+.label-title{font-size:20px; font-weight:700; margin:0 0 2px;}
+.label-sub{font-size:12.5px; color:var(--ink-soft); margin-bottom:10px;}
+.rule-thick{border:none; border-top:8px solid var(--rule); margin:8px 0 10px;}
+.rule-mid{border:none; border-top:4px solid var(--rule); margin:8px 0;}
+.rule-thin{border:none; border-top:1px solid var(--line); margin:0;}
+
+.energy-row{display:flex; justify-content:space-between; align-items:baseline; padding:4px 0 10px;}
+.energy-label{font-size:17px; font-weight:700;}
+.energy-value{font-family:'Archivo Black',sans-serif; font-size:40px; line-height:1;}
+.energy-unit{font-size:14px; font-weight:600; margin-left:4px;}
+.energy-pct{font-family:'IBM Plex Mono',monospace; font-size:13px; text-align:right;}
+
+.nutrient-row{
+  display:flex; justify-content:space-between; align-items:center;
+  padding:8px 0; border-bottom:1px solid var(--line);
+  font-size:14px;
+}
+.nutrient-row:last-of-type{border-bottom:none;}
+.nutrient-name{font-weight:600;}
+.nutrient-amount{font-family:'IBM Plex Mono',monospace; color:var(--ink-soft); margin-left:6px; font-weight:400;}
+.nutrient-pct{font-family:'IBM Plex Mono',monospace; font-size:13px; min-width:48px; text-align:right;}
+.pct-tag{font-size:9.5px; color:var(--ink-soft); display:block; text-align:right; letter-spacing:.04em;}
+.indent{padding-left:14px; font-weight:400;}
+
+.label-footnote{font-size:10.5px; color:var(--ink-soft); padding:10px 0 6px; line-height:1.5;}
+
+/* ---------- meals ---------- */
+.section-title{
+  font-family:'IBM Plex Mono',monospace; font-size:12px; letter-spacing:.1em; text-transform:uppercase;
+  color:var(--ink-soft); margin:30px 0 10px;
+}
+.meal-card{
+  background:var(--card); border:1px solid var(--line); border-radius:10px;
+  padding:14px 16px; margin-bottom:14px;
+}
+.meal-head{display:flex; justify-content:space-between; align-items:baseline; margin-bottom:8px;}
+.meal-name{font-weight:700; font-size:15px;}
+.meal-kcal{font-family:'IBM Plex Mono',monospace; font-size:13px; color:var(--ink-soft);}
+
+.item-row{
+  display:grid; grid-template-columns:1fr 70px auto 24px;
+  gap:8px; align-items:center; padding:6px 0; border-bottom:1px solid var(--line);
+}
+.item-row:last-of-type{border-bottom:none;}
+.item-row select{
+  width:100%; padding:6px 7px; border:1px solid var(--line); border-radius:6px;
+  font-family:'Noto Sans Thai'; font-size:13px; background:#FDFDFB; color:var(--ink);
+}
+.item-row input[type=number]{
+  width:100%; padding:6px 6px; border:1px solid var(--line); border-radius:6px;
+  font-family:'IBM Plex Mono',monospace; font-size:13px; text-align:center; background:#FDFDFB;
+}
+.item-stats{font-family:'IBM Plex Mono',monospace; font-size:11px; color:var(--ink-soft); white-space:nowrap;}
+.item-remove{
+  background:none; border:none; color:var(--ink-soft); font-size:16px; cursor:pointer; line-height:1;
+}
+.item-remove:hover{color:var(--rust);}
+@media (max-width:560px){
+  .item-row{grid-template-columns:1fr 56px 22px;}
+  .item-stats{display:none;}
+}
+
+.add-item-btn{
+  margin-top:8px; background:none; border:1px dashed var(--line); border-radius:6px;
+  padding:6px 12px; font-size:12.5px; color:var(--ink-soft); cursor:pointer; width:100%;
+  font-family:'Noto Sans Thai';
+}
+.add-item-btn:hover{border-color:var(--green); color:var(--green);}
+
+/* ---------- database ---------- */
+.db-table{width:100%; border-collapse:collapse; font-size:12.5px;}
+.db-table th{
+  text-align:left; font-family:'IBM Plex Mono',monospace; font-size:10px; text-transform:uppercase;
+  letter-spacing:.06em; color:var(--ink-soft); padding:6px 5px; border-bottom:2px solid var(--rule);
+  white-space:nowrap;
+}
+.db-table td{padding:5px; border-bottom:1px solid var(--line); vertical-align:middle;}
+.db-table input{
+  width:100%; min-width:42px; padding:4px 5px; border:1px solid transparent; border-radius:4px;
+  font-family:'IBM Plex Mono',monospace; font-size:12.5px; background:transparent;
+}
+.db-table input[data-field="name"]{font-family:'Noto Sans Thai'; min-width:140px;}
+.db-table input:hover, .db-table input:focus{border-color:var(--line); background:#FDFDFB;}
+.db-table .del-btn{background:none; border:none; color:var(--ink-soft); cursor:pointer; font-size:15px;}
+.db-table .del-btn:hover{color:var(--rust);}
+.db-scroll{overflow-x:auto; border:1px solid var(--line); border-radius:10px; padding:4px 10px; background:var(--card);}
+
+.add-food-form{
+  display:grid; grid-template-columns:repeat(9,1fr); gap:6px; margin-top:10px; align-items:end;
+}
+.add-food-form .field2{display:flex; flex-direction:column; gap:3px;}
+.add-food-form label{font-size:9.5px; color:var(--ink-soft); font-family:'IBM Plex Mono',monospace;}
+.add-food-form input{
+  padding:6px 6px; border:1px solid var(--line); border-radius:5px; font-size:12px;
+  font-family:'IBM Plex Mono',monospace;
+}
+.add-food-form input[name="name"]{font-family:'Noto Sans Thai';}
+.add-btn{
+  grid-column:span 9; margin-top:4px; background:var(--green); color:#fff; border:none;
+  border-radius:6px; padding:8px; font-size:13px; font-weight:600; cursor:pointer; font-family:'Noto Sans Thai';
+}
+.add-btn:hover{opacity:.88;}
+@media (max-width:680px){
+  .add-food-form{grid-template-columns:repeat(3,1fr);}
+  .add-btn{grid-column:span 3;}
+}
+
+footer{margin-top:34px; text-align:center;}
+.reset-btn{
+  background:none; border:none; color:var(--ink-soft); font-size:12px; text-decoration:underline;
+  cursor:pointer; font-family:'Noto Sans Thai';
+}
+.reset-btn:hover{color:var(--rust);}
+
+.loading{text-align:center; padding:60px 0; color:var(--ink-soft); font-family:'IBM Plex Mono',monospace; font-size:13px;}
+.toast{
+  position:fixed; bottom:18px; left:50%; transform:translateX(-50%);
+  background:var(--ink); color:#fff; padding:8px 16px; border-radius:8px; font-size:12.5px;
+  opacity:0; transition:opacity .25s; pointer-events:none; font-family:'Noto Sans Thai'; z-index:50;
+}
+.toast.show{opacity:1;}
+</style>
+</head>
+<body>
+
+<div class="app" id="app">
+  <div class="loading" id="loading">กำลังโหลดข้อมูล…</div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const MEAL_LABELS = {
+  coffee:'☕ กาแฟดำ', lunch:'🍳 มื้อกลางวัน', preworkout:'🌾 ก่อนออกกำลังกาย',
+  dinner:'🍳 มื้อเย็น', extra:'➕ เพิ่มเติม'
+};
+const MEAL_ORDER = ['coffee','lunch','preworkout','dinner','extra'];
+
+const REF = { fat:65, carb:300, fiber:25, sodium:2000, chol:300 };
+
+const SEED_FOODS = [
+  {id:'egg3', name:'ไข่ไก่เบอร์ 3', unit:'ฟอง', kcal:70, protein:6, carb:0.4, fat:5, fiber:0, sodium:70, chol:186},
+  {id:'rice', name:'ข้าวสวย', unit:'กรัม', kcal:1.3, protein:0.027, carb:0.28, fat:0.003, fiber:0.004, sodium:0.01, chol:0},
+  {id:'nuts', name:'ถั่วเปลือกแข็งรวม', unit:'เสิร์ฟ (30g)', kcal:180, protein:6, carb:6, fat:15.6, fiber:2.4, sodium:2, chol:0},
+  {id:'whey', name:'เวย์ BAAM My Whey Protein Max (โนมเยน)', unit:'สกู๊ป (41.67g)', kcal:120, protein:25, carb:2, fat:1.5, fiber:0, sodium:55, chol:50},
+  {id:'oats', name:'ข้าวโอ๊ตดิบ', unit:'กรัม', kcal:3.89, protein:0.169, carb:0.663, fat:0.069, fiber:0.106, sodium:0.02, chol:0},
+  {id:'bread', name:'ขนมปัง Cubic Mixed Nuts Rye', unit:'แผ่น (40g)', kcal:140, protein:4, carb:16, fat:5, fiber:4, sodium:80, chol:0},
+  {id:'coffee', name:'กาแฟดำ', unit:'แก้ว', kcal:5, protein:0, carb:1, fat:0, fiber:0, sodium:5, chol:0},
+];
+
+function defaultDaily(){
+  return {
+    settings:{ weight:64.5, tdee:2350, proteinPerKg:1.8 },
+    meals:{
+      coffee:[{foodId:'coffee', qty:1}],
+      lunch:[{foodId:'egg3',qty:4},{foodId:'rice',qty:140},{foodId:'nuts',qty:1},{foodId:'whey',qty:1},{foodId:'bread',qty:2}],
+      preworkout:[{foodId:'oats',qty:60},{foodId:'whey',qty:1}],
+      dinner:[{foodId:'egg3',qty:4},{foodId:'rice',qty:140},{foodId:'nuts',qty:1},{foodId:'whey',qty:1},{foodId:'bread',qty:2}],
+      extra:[]
+    }
+  };
+}
+
+let state = { foods: [], daily: null };
+let saveTimer = null;
+
+// Use Claude's storage API when available (inside claude.ai), otherwise
+// fall back to localStorage so the file also works standalone in any browser.
+const hasClaudeStorage = (typeof window.storage !== 'undefined') && window.storage && typeof window.storage.get === 'function';
+async function storageGet(key){
+  if(hasClaudeStorage) return window.storage.get(key);
+  const v = localStorage.getItem(key);
+  if(v===null) throw new Error('missing key');
+  return {key, value:v, shared:false};
+}
+async function storageSet(key, value){
+  if(hasClaudeStorage) return window.storage.set(key, value);
+  localStorage.setItem(key, value);
+  return {key, value, shared:false};
+}
+
+function uid(){ return (crypto.randomUUID ? crypto.randomUUID() : 'f'+Date.now()+Math.random().toString(16).slice(2)); }
+
+async function loadState(){
+  try{
+    const f = await storageGet('foodDatabase');
+    state.foods = f ? JSON.parse(f.value) : SEED_FOODS.slice();
+  }catch(e){ state.foods = SEED_FOODS.slice(); }
+  try{
+    const d = await storageGet('dailyState');
+    state.daily = d ? JSON.parse(d.value) : defaultDaily();
+  }catch(e){ state.daily = defaultDaily(); }
+  if(!state.foods.length) state.foods = SEED_FOODS.slice();
+}
+
+function queueSave(){
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(persist, 400);
+}
+async function persist(){
+  try{
+    await storageSet('foodDatabase', JSON.stringify(state.foods));
+    await storageSet('dailyState', JSON.stringify(state.daily));
+  }catch(e){ showToast('บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง'); console.error(e); }
+}
+
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 1800);
+}
+
+function getFood(id){ return state.foods.find(f=>f.id===id); }
+
+function computeTotals(){
+  const totals = {kcal:0,protein:0,carb:0,fat:0,fiber:0,sodium:0,chol:0};
+  MEAL_ORDER.forEach(m=>{
+    (state.daily.meals[m]||[]).forEach(item=>{
+      const f = getFood(item.foodId);
+      if(!f) return;
+      const q = Number(item.qty)||0;
+      totals.kcal += f.kcal*q; totals.protein += f.protein*q; totals.carb += f.carb*q;
+      totals.fat += f.fat*q; totals.fiber += f.fiber*q; totals.sodium += f.sodium*q; totals.chol += (f.chol||0)*q;
+    });
+  });
+  return totals;
+}
+function mealTotal(mealKey){
+  let kcal=0;
+  (state.daily.meals[mealKey]||[]).forEach(item=>{
+    const f = getFood(item.foodId); if(!f) return;
+    kcal += f.kcal*(Number(item.qty)||0);
+  });
+  return kcal;
+}
+
+function fmt(n, d=1){ return (Math.round(n*Math.pow(10,d))/Math.pow(10,d)).toLocaleString('en-US'); }
+function pct(n){ return Math.round(n*100)+'%'; }
+
+function render(){
+  const app = document.getElementById('app');
+  const t = computeTotals();
+  const s = state.daily.settings;
+  const proteinTarget = s.weight * s.proteinPerKg;
+  const energyPct = s.tdee>0 ? t.kcal/s.tdee : 0;
+  const proteinPct = proteinTarget>0 ? t.protein/proteinTarget : 0;
+
+  app.innerHTML = `
+    <div class="eyebrow">บันทึกประจำวัน · เฉพาะอาหารที่กินประจำ</div>
+    <h1>ฉลากโภชนาการของวันนี้</h1>
+    <div class="subhead">ปรับจำนวนหน่วยในแต่ละมื้อด้านล่าง ตัวเลขจะอัปเดตที่ฉลากด้านบนทันที</div>
+
+    <button class="settings-toggle" id="settingsToggle">⚙ เป้าหมายส่วนตัว (น้ำหนัก / TDEE / โปรตีน)</button>
+    <div class="settings-panel" id="settingsPanel">
+      <div class="settings-grid">
+        <div class="field"><label>น้ำหนักตัว (kg)</label><input type="number" step="0.1" id="setWeight" value="${s.weight}"></div>
+        <div class="field"><label>TDEE เป้าหมาย (kcal)</label><input type="number" step="10" id="setTdee" value="${s.tdee}"></div>
+        <div class="field"><label>โปรตีนเป้าหมาย (g/kg)</label><input type="number" step="0.1" id="setProtein" value="${s.proteinPerKg}"></div>
+      </div>
+    </div>
+
+    <div class="label">
+      <div class="label-title">ข้อมูลโภชนาการ — วันนี้</div>
+      <div class="label-sub">รวม ${MEAL_ORDER.reduce((n,m)=>n+(state.daily.meals[m]||[]).length,0)} รายการ จาก ${MEAL_ORDER.filter(m=>(state.daily.meals[m]||[]).length).length} มื้อ</div>
+      <hr class="rule-thick">
+      <div class="energy-row">
+        <div><span class="energy-label">พลังงานทั้งหมด</span></div>
+        <div style="text-align:right">
+          <span class="energy-value">${fmt(t.kcal,0)}</span><span class="energy-unit">kcal</span>
+        </div>
+      </div>
+      <div style="display:flex; justify-content:flex-end; margin-top:-6px;">
+        <span class="energy-pct" style="color:${energyPct>1?'var(--rust)':'var(--green)'}">${pct(energyPct)} ของเป้าหมาย TDEE ส่วนตัว (${fmt(s.tdee,0)} kcal)</span>
+      </div>
+      <hr class="rule-mid">
+
+      ${nutrientRow('โปรตีน', t.protein,'g', proteinPct, `เป้าหมายส่วนตัว ${fmt(proteinTarget,0)}g`)}
+      ${nutrientRow('ไขมันทั้งหมด', t.fat,'g', t.fat/REF.fat, '% Thai RDI')}
+      ${nutrientRow('คาร์โบไฮเดรตทั้งหมด', t.carb,'g', t.carb/REF.carb, '% Thai RDI')}
+      ${nutrientRow('— ใยอาหาร', t.fiber,'g', t.fiber/REF.fiber, '% Thai RDI', true)}
+      ${nutrientRow('โซเดียม', t.sodium,'mg', t.sodium/REF.sodium, '% Thai RDI')}
+      ${nutrientRow('คอเลสเตอรอล', t.chol,'mg', t.chol/REF.chol, '% RDI ประมาณ')}
+
+      <div class="label-footnote">*ร้อยละ Thai RDI อ้างอิงค่าแนะนำมาตรฐานสำหรับพลังงาน 2,000 kcal/วัน ส่วนพลังงานและโปรตีนใช้เป้าหมายส่วนตัวที่ตั้งไว้ด้านบนแทน</div>
+    </div>
+
+    <div class="section-title">มื้ออาหาร</div>
+    <div id="meals"></div>
+
+    <div class="section-title">ฐานข้อมูลอาหาร (แก้ไข/เพิ่มได้เอง)</div>
+    <div class="db-scroll"><table class="db-table" id="dbTable"></table></div>
+    <div class="add-food-form" id="addFoodForm">
+      <div class="field2"><label>ชื่ออาหาร</label><input name="name" placeholder="ชื่อ"></div>
+      <div class="field2"><label>หน่วย</label><input name="unit" placeholder="เช่น กรัม / ฟอง"></div>
+      <div class="field2"><label>kcal</label><input name="kcal" type="number" step="0.01"></div>
+      <div class="field2"><label>โปรตีน g</label><input name="protein" type="number" step="0.01"></div>
+      <div class="field2"><label>คาร์บ g</label><input name="carb" type="number" step="0.01"></div>
+      <div class="field2"><label>ไขมัน g</label><input name="fat" type="number" step="0.01"></div>
+      <div class="field2"><label>ใยอาหาร g</label><input name="fiber" type="number" step="0.01"></div>
+      <div class="field2"><label>โซเดียม mg</label><input name="sodium" type="number" step="0.01"></div>
+      <div class="field2"><label>คอเลสเตอรอล mg</label><input name="chol" type="number" step="0.01"></div>
+      <button class="add-btn" id="addFoodBtn">+ เพิ่มอาหารใหม่ลงฐานข้อมูล</button>
+    </div>
+
+    <footer><button class="reset-btn" id="resetBtn">รีเซ็ตทุกอย่างเป็นค่าเริ่มต้น</button></footer>
+  `;
+
+  document.getElementById('settingsToggle').onclick = ()=>{
+    document.getElementById('settingsPanel').classList.toggle('open');
+  };
+  ['setWeight','setTdee','setProtein'].forEach((id,i)=>{
+    document.getElementById(id).addEventListener('input', e=>{
+      const map = {setWeight:'weight', setTdee:'tdee', setProtein:'proteinPerKg'};
+      state.daily.settings[map[id]] = Number(e.target.value)||0;
+      queueSave(); renderLabelOnly();
+    });
+  });
+
+  renderMeals();
+  renderDb();
+
+  document.getElementById('addFoodBtn').onclick = onAddFood;
+  document.getElementById('resetBtn').onclick = onReset;
+}
+
+function nutrientRow(name, value, unit, ratio, tag, indent){
+  const color = ratio>1.15 ? 'var(--rust)' : 'var(--green)';
+  return `
+    <div class="nutrient-row">
+      <div class="${indent?'indent':''}"><span class="nutrient-name">${name}</span><span class="nutrient-amount">${fmt(value)} ${unit}</span></div>
+      <div>
+        <span class="nutrient-pct" style="color:${color}">${pct(ratio)}</span>
+        <span class="pct-tag">${tag}</span>
+      </div>
+    </div>`;
+}
+
+function renderLabelOnly(){
+  // cheap full re-render keeps things in sync; app is small enough this is fine
+  render();
+}
+
+function renderMeals(){
+  const wrap = document.getElementById('meals');
+  wrap.innerHTML = MEAL_ORDER.map(m=>{
+    const items = state.daily.meals[m]||[];
+    const rows = items.map((item,idx)=>{
+      const f = getFood(item.foodId);
+      const opts = state.foods.map(fd=>`<option value="${fd.id}" ${fd.id===item.foodId?'selected':''}>${fd.name}</option>`).join('');
+      const stat = f ? `${fmt(f.kcal*item.qty,0)} kcal · ${fmt(f.protein*item.qty)}g โปรตีน` : '';
+      return `
+        <div class="item-row" data-meal="${m}" data-idx="${idx}">
+          <select data-role="food">${opts}</select>
+          <input type="number" step="any" data-role="qty" value="${item.qty}">
+          <span class="item-stats">${stat}</span>
+          <button class="item-remove" data-role="remove" title="ลบรายการนี้">✕</button>
+        </div>`;
+    }).join('');
+    return `
+      <div class="meal-card" data-meal="${m}">
+        <div class="meal-head"><span class="meal-name">${MEAL_LABELS[m]}</span><span class="meal-kcal">${fmt(mealTotal(m),0)} kcal</span></div>
+        ${rows || '<div style="font-size:12.5px;color:var(--ink-soft);padding:6px 0;">ยังไม่มีรายการ</div>'}
+        <button class="add-item-btn" data-role="addItem">+ เพิ่มรายการในมื้อนี้</button>
+      </div>`;
+  }).join('');
+
+  wrap.querySelectorAll('.item-row select[data-role="food"]').forEach(sel=>{
+    sel.addEventListener('change', e=>{
+      const row = e.target.closest('.item-row');
+      const m = row.dataset.meal, idx = Number(row.dataset.idx);
+      state.daily.meals[m][idx].foodId = e.target.value;
+      queueSave(); render();
+    });
+  });
+  wrap.querySelectorAll('.item-row input[data-role="qty"]').forEach(inp=>{
+    inp.addEventListener('input', e=>{
+      const row = e.target.closest('.item-row');
+      const m = row.dataset.meal, idx = Number(row.dataset.idx);
+      state.daily.meals[m][idx].qty = Number(e.target.value)||0;
+      queueSave(); render();
+    });
+  });
+  wrap.querySelectorAll('button[data-role="remove"]').forEach(btn=>{
+    btn.addEventListener('click', e=>{
+      const row = e.target.closest('.item-row');
+      const m = row.dataset.meal, idx = Number(row.dataset.idx);
+      state.daily.meals[m].splice(idx,1);
+      queueSave(); render();
+    });
+  });
+  wrap.querySelectorAll('button[data-role="addItem"]').forEach(btn=>{
+    btn.addEventListener('click', e=>{
+      const m = e.target.closest('.meal-card').dataset.meal;
+      const defaultFood = state.foods[0] ? state.foods[0].id : '';
+      state.daily.meals[m] = state.daily.meals[m]||[];
+      state.daily.meals[m].push({foodId:defaultFood, qty:0});
+      queueSave(); render();
+    });
+  });
+}
+
+function renderDb(){
+  const table = document.getElementById('dbTable');
+  const fields = ['name','unit','kcal','protein','carb','fat','fiber','sodium','chol'];
+  const labels = ['ชื่ออาหาร','หน่วย','kcal','โปรตีน g','คาร์บ g','ไขมัน g','ใยอาหาร g','โซเดียม mg','คอเลสเตอรอล mg',''];
+  table.innerHTML = `
+    <thead><tr>${labels.map(l=>`<th>${l}</th>`).join('')}</tr></thead>
+    <tbody>
+      ${state.foods.map(f=>`
+        <tr data-id="${f.id}">
+          ${fields.map(fl=>`<td><input data-field="${fl}" type="${fl==='name'||fl==='unit'?'text':'number'}" step="any" value="${f[fl]!==undefined?f[fl]:0}"></td>`).join('')}
+          <td><button class="del-btn" title="ลบรายการนี้">🗑</button></td>
+        </tr>
+      `).join('')}
+    </tbody>
+  `;
+  table.querySelectorAll('tr').forEach(tr=>{
+    const id = tr.dataset.id;
+    tr.querySelectorAll('input').forEach(inp=>{
+      inp.addEventListener('change', e=>{
+        const food = getFood(id);
+        const field = e.target.dataset.field;
+        food[field] = (field==='name'||field==='unit') ? e.target.value : (Number(e.target.value)||0);
+        queueSave(); renderMeals(); renderLabelTotalsOnlyQuiet();
+      });
+    });
+    const del = tr.querySelector('.del-btn');
+    del.addEventListener('click', ()=>{
+      if(!confirm('ลบอาหารนี้ออกจากฐานข้อมูล? รายการในมื้ออาหารที่อ้างถึงจะถูกลบด้วย')) return;
+      state.foods = state.foods.filter(f=>f.id!==id);
+      MEAL_ORDER.forEach(m=>{
+        state.daily.meals[m] = (state.daily.meals[m]||[]).filter(it=>it.foodId!==id);
+      });
+      queueSave(); render();
+    });
+  });
+}
+
+function renderLabelTotalsOnlyQuiet(){
+  render();
+}
+
+function onAddFood(){
+  const form = document.getElementById('addFoodForm');
+  const get = name => form.querySelector(`[name="${name}"]`);
+  const name = get('name').value.trim();
+  if(!name){ showToast('กรุณาใส่ชื่ออาหาร'); return; }
+  const food = {
+    id: uid(), name,
+    unit: get('unit').value.trim() || 'หน่วย',
+    kcal: Number(get('kcal').value)||0,
+    protein: Number(get('protein').value)||0,
+    carb: Number(get('carb').value)||0,
+    fat: Number(get('fat').value)||0,
+    fiber: Number(get('fiber').value)||0,
+    sodium: Number(get('sodium').value)||0,
+    chol: Number(get('chol').value)||0,
+  };
+  state.foods.push(food);
+  queueSave();
+  showToast(`เพิ่ม "${name}" ลงฐานข้อมูลแล้ว`);
+  render();
+}
+
+async function onReset(){
+  if(!confirm('รีเซ็ตฐานข้อมูลอาหารและมื้ออาหารทั้งหมดเป็นค่าเริ่มต้น? การกระทำนี้ลบข้อมูลที่แก้ไว้ทั้งหมด')) return;
+  state.foods = SEED_FOODS.slice();
+  state.daily = defaultDaily();
+  await persist();
+  render();
+  showToast('รีเซ็ตเรียบร้อย');
+}
+
+(async function init(){
+  await loadState();
+  render();
+})();
+</script>
+</body>
+</html>
