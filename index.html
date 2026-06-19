@@ -14,6 +14,8 @@
   --rule:#181816;
   --green:#2F6B4F;
   --green-soft:#E4EFE8;
+  --amber:#B07A0A;
+  --amber-soft:#FBF1DC;
   --rust:#B5402C;
   --rust-soft:#F7E6E1;
   --line:#D9D7CD;
@@ -101,6 +103,14 @@ h1{
 .nutrient-pct{font-family:'IBM Plex Mono',monospace; font-size:13px; min-width:48px; text-align:right;}
 .pct-tag{font-size:9.5px; color:var(--ink-soft); display:block; text-align:right; letter-spacing:.04em;}
 .indent{padding-left:14px; font-weight:400;}
+.status-msg{font-size:10px; display:block; text-align:right; margin-top:1px; font-weight:500;}
+.dot{display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:6px; vertical-align:middle;}
+.dot-green{background:var(--green);}
+.dot-amber{background:var(--amber);}
+.dot-red{background:var(--rust);}
+.txt-green{color:var(--green);}
+.txt-amber{color:var(--amber);}
+.txt-red{color:var(--rust);}
 
 .label-footnote{font-size:10.5px; color:var(--ink-soft); padding:10px 0 6px; line-height:1.5;}
 
@@ -166,24 +176,24 @@ h1{
 .db-scroll{overflow-x:auto; border:1px solid var(--line); border-radius:10px; padding:4px 10px; background:var(--card);}
 
 .add-food-form{
-  display:grid; grid-template-columns:repeat(9,1fr); gap:6px; margin-top:10px; align-items:end;
+  display:grid;
+  grid-template-columns:repeat(auto-fill, minmax(96px, 1fr));
+  gap:8px; margin-top:12px; align-items:end;
 }
-.add-food-form .field2{display:flex; flex-direction:column; gap:3px;}
-.add-food-form label{font-size:9.5px; color:var(--ink-soft); font-family:'IBM Plex Mono',monospace;}
+.add-food-form .field2{display:flex; flex-direction:column; gap:3px; min-width:0;}
+.add-food-form .field2.full{grid-column:1 / -1;}
+.add-food-form .field2.wide{grid-column:span 2;}
+.add-food-form label{font-size:9.5px; color:var(--ink-soft); font-family:'IBM Plex Mono',monospace; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
 .add-food-form input{
-  padding:6px 6px; border:1px solid var(--line); border-radius:5px; font-size:12px;
+  width:100%; padding:7px 6px; border:1px solid var(--line); border-radius:5px; font-size:12.5px;
   font-family:'IBM Plex Mono',monospace;
 }
 .add-food-form input[name="name"]{font-family:'Noto Sans Thai';}
 .add-btn{
-  grid-column:span 9; margin-top:4px; background:var(--green); color:#fff; border:none;
-  border-radius:6px; padding:8px; font-size:13px; font-weight:600; cursor:pointer; font-family:'Noto Sans Thai';
+  grid-column:1 / -1; margin-top:4px; background:var(--green); color:#fff; border:none;
+  border-radius:6px; padding:9px; font-size:13px; font-weight:600; cursor:pointer; font-family:'Noto Sans Thai';
 }
 .add-btn:hover{opacity:.88;}
-@media (max-width:680px){
-  .add-food-form{grid-template-columns:repeat(3,1fr);}
-  .add-btn{grid-column:span 3;}
-}
 
 footer{margin-top:34px; text-align:center;}
 .reset-btn{
@@ -229,7 +239,7 @@ const SEED_FOODS = [
 
 function defaultDaily(){
   return {
-    settings:{ weight:64.5, tdee:2350, proteinPerKg:1.8 },
+    settings:{ weight:64.5, tdee:2400, proteinPerKg:2, carbTarget:260, fatMax:75 },
     meals:{
       coffee:[{foodId:'coffee', qty:1}],
       lunch:[{foodId:'egg3',qty:4},{foodId:'rice',qty:140},{foodId:'nuts',qty:1},{foodId:'whey',qty:1},{foodId:'bread',qty:2}],
@@ -270,6 +280,14 @@ async function loadState(){
     state.daily = d ? JSON.parse(d.value) : defaultDaily();
   }catch(e){ state.daily = defaultDaily(); }
   if(!state.foods.length) state.foods = SEED_FOODS.slice();
+  // backfill newer settings fields for older saved data
+  state.daily.settings = state.daily.settings || {};
+  const sd = state.daily.settings;
+  if(sd.weight==null) sd.weight = 64.5;
+  if(sd.tdee==null) sd.tdee = 2400;
+  if(sd.proteinPerKg==null) sd.proteinPerKg = 2;
+  if(sd.carbTarget==null) sd.carbTarget = 260;
+  if(sd.fatMax==null) sd.fatMax = 75;
 }
 
 function queueSave(){
@@ -325,29 +343,56 @@ function computeDerived(){
   return {t,s,proteinTarget,energyPct,proteinPct};
 }
 
+// "reach" nutrients: warn when UNDER target. green within 3% of target, amber 85-97%, red below.
+function statusReach(value, target, unit){
+  if(target<=0) return {level:'green', cls:'green', msg:''};
+  if(value >= target*0.97) return {level:'green', cls:'green', msg:'ถึงเป้าแล้ว'};
+  const gap = target - value;
+  if(value >= target*0.85) return {level:'amber', cls:'amber', msg:`ขาดอีก ${fmt(gap,0)}${unit}`};
+  return {level:'red', cls:'red', msg:`ยังขาด ${fmt(gap,0)}${unit}`};
+}
+// "cap" nutrients: warn when OVER. green <= soft, amber soft..hard, red above hard.
+function statusCap(value, soft, hard, unit){
+  if(value <= soft) return {level:'green', cls:'green', msg:'อยู่ในเกณฑ์'};
+  if(value <= hard) return {level:'amber', cls:'amber', msg:'เริ่มสูง'};
+  return {level:'red', cls:'red', msg:`เกินเพดาน (${fmt(value-hard,0)}${unit})`};
+}
+
 function labelInnerHTML(){
   const {t,s,proteinTarget,energyPct,proteinPct} = computeDerived();
+  const tdee = s.tdee||0;
+  const carbTarget = s.carbTarget||0;
+  const fatMax = s.fatMax||75;
+
+  // status for each
+  const stEnergy = statusReach(t.kcal, tdee, '');
+  const stProtein = statusReach(t.protein, proteinTarget, 'g');
+  const stCarb = statusReach(t.carb, carbTarget, 'g');
+  const stFat = statusCap(t.fat, fatMax, fatMax*1.2, 'g');      // e.g. 75 / 90
+  const stSodium = statusCap(t.sodium, 2300, 2800, 'mg');
+  const stChol = statusCap(t.chol, 600, 1000, 'mg');
+
   return `
     <div class="label-title">ข้อมูลโภชนาการ — วันนี้</div>
     <div class="label-sub">รวม ${MEAL_ORDER.reduce((n,m)=>n+(state.daily.meals[m]||[]).length,0)} รายการ จาก ${MEAL_ORDER.filter(m=>(state.daily.meals[m]||[]).length).length} มื้อ</div>
     <hr class="rule-thick">
     <div class="energy-row">
-      <div><span class="energy-label">พลังงานทั้งหมด</span></div>
+      <div><span class="dot dot-${stEnergy.cls}"></span><span class="energy-label">พลังงานทั้งหมด</span></div>
       <div style="text-align:right">
-        <span class="energy-value">${fmt(t.kcal,0)}</span><span class="energy-unit">kcal</span>
+        <span class="energy-value txt-${stEnergy.cls}">${fmt(t.kcal,0)}</span><span class="energy-unit">kcal</span>
       </div>
     </div>
-    <div style="display:flex; justify-content:flex-end; margin-top:-6px;">
-      <span class="energy-pct" style="color:${energyPct>1?'var(--rust)':'var(--green)'}">${pct(energyPct)} ของเป้าหมาย TDEE ส่วนตัว (${fmt(s.tdee,0)} kcal)</span>
+    <div style="display:flex; justify-content:flex-end; margin-top:-4px;">
+      <span class="energy-pct txt-${stEnergy.cls}">${pct(energyPct)} ของเป้า ${fmt(tdee,0)} · ${stEnergy.msg}</span>
     </div>
     <hr class="rule-mid">
-    ${nutrientRow('โปรตีน', t.protein,'g', proteinPct, `เป้าหมายส่วนตัว ${fmt(proteinTarget,0)}g`)}
-    ${nutrientRow('ไขมันทั้งหมด', t.fat,'g', t.fat/REF.fat, '% Thai RDI')}
-    ${nutrientRow('คาร์โบไฮเดรตทั้งหมด', t.carb,'g', t.carb/REF.carb, '% Thai RDI')}
-    ${nutrientRow('— ใยอาหาร', t.fiber,'g', t.fiber/REF.fiber, '% Thai RDI', true)}
-    ${nutrientRow('โซเดียม', t.sodium,'mg', t.sodium/REF.sodium, '% Thai RDI')}
-    ${nutrientRow('คอเลสเตอรอล', t.chol,'mg', t.chol/REF.chol, '% RDI ประมาณ')}
-    <div class="label-footnote">*ร้อยละ Thai RDI อ้างอิงค่าแนะนำมาตรฐานสำหรับพลังงาน 2,000 kcal/วัน ส่วนพลังงานและโปรตีนใช้เป้าหมายส่วนตัวที่ตั้งไว้ด้านบนแทน</div>
+    ${nutrientRow('โปรตีน', t.protein,'g', stProtein, `เป้า ${fmt(proteinTarget,0)}g`)}
+    ${nutrientRow('คาร์โบไฮเดรต', t.carb,'g', stCarb, `เป้า ${fmt(carbTarget,0)}g`)}
+    ${nutrientRow('ไขมันทั้งหมด', t.fat,'g', stFat, `เพดาน ${fmt(fatMax,0)}g`)}
+    ${nutrientRow('— ใยอาหาร', t.fiber,'g', null, 'g', true)}
+    ${nutrientRow('โซเดียม', t.sodium,'mg', stSodium, 'เพดาน 2,800mg')}
+    ${nutrientRow('คอเลสเตอรอล', t.chol,'mg', stChol, 'เพดาน 1,000mg')}
+    <div class="label-footnote">🟢 ถึงเป้า/อยู่ในเกณฑ์ · 🟡 เฝ้าระวัง · 🔴 ขาด/เกินเพดาน — พลังงาน·โปรตีน·คาร์บ ดูที่ "ให้ถึง" ส่วนไขมัน·โซเดียม·คอเลสเตอรอล ดูที่ "ไม่ให้เกิน"</div>
   `;
 }
 
@@ -365,12 +410,14 @@ function render(){
     <h1>ฉลากโภชนาการของวันนี้</h1>
     <div class="subhead">ปรับจำนวนหน่วยในแต่ละมื้อด้านล่าง ตัวเลขจะอัปเดตที่ฉลากด้านบนทันที</div>
 
-    <button class="settings-toggle" id="settingsToggle">⚙ เป้าหมายส่วนตัว (น้ำหนัก / TDEE / โปรตีน)</button>
+    <button class="settings-toggle" id="settingsToggle">⚙ เป้าหมายส่วนตัว (น้ำหนัก / TDEE / โปรตีน / คาร์บ / ไขมัน)</button>
     <div class="settings-panel" id="settingsPanel">
       <div class="settings-grid">
         <div class="field"><label>น้ำหนักตัว (kg)</label><input type="number" step="0.1" id="setWeight" value="${s.weight}"></div>
         <div class="field"><label>TDEE เป้าหมาย (kcal)</label><input type="number" step="10" id="setTdee" value="${s.tdee}"></div>
         <div class="field"><label>โปรตีนเป้าหมาย (g/kg)</label><input type="number" step="0.1" id="setProtein" value="${s.proteinPerKg}"></div>
+        <div class="field"><label>คาร์บเป้าหมาย (g)</label><input type="number" step="5" id="setCarb" value="${s.carbTarget}"></div>
+        <div class="field"><label>เพดานไขมัน (g)</label><input type="number" step="5" id="setFat" value="${s.fatMax}"></div>
       </div>
     </div>
 
@@ -382,15 +429,15 @@ function render(){
     <div class="section-title">ฐานข้อมูลอาหาร (แก้ไข/เพิ่มได้เอง)</div>
     <div class="db-scroll"><table class="db-table" id="dbTable"></table></div>
     <div class="add-food-form" id="addFoodForm">
-      <div class="field2"><label>ชื่ออาหาร</label><input name="name" placeholder="ชื่อ"></div>
-      <div class="field2"><label>หน่วย</label><input name="unit" placeholder="เช่น กรัม / ฟอง"></div>
+      <div class="field2 full"><label>ชื่ออาหาร</label><input name="name" placeholder="ชื่ออาหารใหม่"></div>
+      <div class="field2 wide"><label>หน่วย</label><input name="unit" placeholder="กรัม / ฟอง / แผ่น"></div>
       <div class="field2"><label>kcal</label><input name="kcal" type="number" step="0.01"></div>
       <div class="field2"><label>โปรตีน g</label><input name="protein" type="number" step="0.01"></div>
       <div class="field2"><label>คาร์บ g</label><input name="carb" type="number" step="0.01"></div>
       <div class="field2"><label>ไขมัน g</label><input name="fat" type="number" step="0.01"></div>
       <div class="field2"><label>ใยอาหาร g</label><input name="fiber" type="number" step="0.01"></div>
       <div class="field2"><label>โซเดียม mg</label><input name="sodium" type="number" step="0.01"></div>
-      <div class="field2"><label>คอเลสเตอรอล mg</label><input name="chol" type="number" step="0.01"></div>
+      <div class="field2"><label>คอเลส mg</label><input name="chol" type="number" step="0.01"></div>
       <button class="add-btn" id="addFoodBtn">+ เพิ่มอาหารใหม่ลงฐานข้อมูล</button>
     </div>
 
@@ -400,9 +447,11 @@ function render(){
   document.getElementById('settingsToggle').onclick = ()=>{
     document.getElementById('settingsPanel').classList.toggle('open');
   };
-  ['setWeight','setTdee','setProtein'].forEach((id,i)=>{
-    document.getElementById(id).addEventListener('input', e=>{
-      const map = {setWeight:'weight', setTdee:'tdee', setProtein:'proteinPerKg'};
+  ['setWeight','setTdee','setProtein','setCarb','setFat'].forEach((id,i)=>{
+    const el = document.getElementById(id);
+    if(!el) return;
+    el.addEventListener('input', e=>{
+      const map = {setWeight:'weight', setTdee:'tdee', setProtein:'proteinPerKg', setCarb:'carbTarget', setFat:'fatMax'};
       state.daily.settings[map[id]] = Number(e.target.value)||0;
       queueSave(); updateLabelPanel();
     });
@@ -415,13 +464,20 @@ function render(){
   document.getElementById('resetBtn').onclick = onReset;
 }
 
-function nutrientRow(name, value, unit, ratio, tag, indent){
-  const color = ratio>1.15 ? 'var(--rust)' : 'var(--green)';
-  return `
+function nutrientRow(name, value, unit, status, tag, indent){
+  if(!status){
+    // neutral row (no target, e.g. dietary fibre)
+    return `
     <div class="nutrient-row">
       <div class="${indent?'indent':''}"><span class="nutrient-name">${name}</span><span class="nutrient-amount">${fmt(value)} ${unit}</span></div>
+      <div><span class="pct-tag">${tag}</span></div>
+    </div>`;
+  }
+  return `
+    <div class="nutrient-row">
+      <div class="${indent?'indent':''}"><span class="dot dot-${status.cls}"></span><span class="nutrient-name">${name}</span><span class="nutrient-amount">${fmt(value)} ${unit}</span></div>
       <div>
-        <span class="nutrient-pct" style="color:${color}">${pct(ratio)}</span>
+        <span class="status-msg txt-${status.cls}">${status.msg}</span>
         <span class="pct-tag">${tag}</span>
       </div>
     </div>`;
