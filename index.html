@@ -228,13 +228,18 @@ const MEAL_ORDER = ['coffee','lunch','preworkout','dinner','extra'];
 const REF = { fat:65, carb:300, fiber:25, sodium:2000, chol:300 };
 
 const SEED_FOODS = [
-  {id:'egg3', name:'ไข่ไก่เบอร์ 3 (55g)', unit:'ฟอง', kcal:64, protein:6.2, carb:0.8, fat:4, fiber:0, sodium:64, chol:152},
-  {id:'rice', name:'ข้าวสวย', unit:'กรัม', kcal:1.3, protein:0.027, carb:0.28, fat:0.003, fiber:0.004, sodium:0.01, chol:0},
-  {id:'nuts', name:'ถั่วรวม Nut Walker (30g)', unit:'ซอง (30g)', kcal:180, protein:6, carb:9, fat:13, fiber:2.4, sodium:50, chol:0},
-  {id:'whey', name:'เวย์ BAAM My Whey Protein Max (โนมเยน)', unit:'สกู๊ป (41.67g)', kcal:120, protein:25, carb:2, fat:1.5, fiber:0, sodium:55, chol:50},
-  {id:'oats', name:'ข้าวโอ๊ตดิบ', unit:'กรัม', kcal:3.89, protein:0.169, carb:0.663, fat:0.069, fiber:0.106, sodium:0.02, chol:0},
-  {id:'bread', name:'ขนมปัง Cubic Mixed Nuts Rye', unit:'แผ่น (40g)', kcal:140, protein:4, carb:16, fat:5, fiber:4, sodium:80, chol:0},
+  {id:'egg3', name:'ไข่ไก่เบอร์ 3 55g', unit:'ฟอง', kcal:64, protein:6.2, carb:0.8, fat:4, fiber:0, sodium:64, chol:152},
+  {id:'rice', name:'ข้าวสวย10g', unit:'หน่วย', kcal:13, protein:0.27, carb:2.8, fat:0.03, fiber:0.04, sodium:0, chol:0},
+  {id:'nuts', name:'ถั่วรวมนัทวอล์คเกอร์ 30g', unit:'ซอง', kcal:180, protein:6, carb:9, fat:13, fiber:2.4, sodium:50, chol:0},
+  {id:'sundae', name:'BAAM Choc Sundae', unit:'สกู๊ป', kcal:150, protein:25, carb:5, fat:2, fiber:2, sodium:80, chol:45},
+  {id:'oats', name:'ข้าวโอ๊ตดิบ10ก', unit:'หน่วย', kcal:40, protein:1.2, carb:6.8, fat:1, fiber:0.8, sodium:0, chol:0},
+  {id:'rye', name:'ขนมปังคิวบิกไรย์มิกซ์นัท', unit:'แผ่น', kcal:140, protein:4, carb:16, fat:5, fiber:4, sodium:80, chol:0},
   {id:'coffee', name:'กาแฟดำ', unit:'แก้ว', kcal:5, protein:0, carb:1, fat:0, fiber:0, sodium:5, chol:0},
+  {id:'whey', name:'BAAM นมเย็น', unit:'สกู๊ป', kcal:120, protein:25, carb:2, fat:1.5, fiber:1, sodium:55, chol:50},
+  {id:'sprouted', name:'ขนมปังฟาร์มเฮ้าส์ข้าวงอก', unit:'แผ่น', kcal:110, protein:4, carb:19, fat:2, fiber:1, sodium:130, chol:0},
+  {id:'pumpkin', name:'ขนมปังคิวบิกฟักทอง', unit:'แผ่น', kcal:95, protein:3.5, carb:13.5, fat:2.5, fiber:2, sodium:50, chol:0},
+  {id:'banana_hom', name:'กล้วยหอม100g', unit:'ผล', kcal:89, protein:1.1, carb:23, fat:0.3, fiber:2.6, sodium:1, chol:0},
+  {id:'banana_namwa', name:'กล้วยน้ำว้า55g', unit:'ผล', kcal:67, protein:0.8, carb:15, fat:0.2, fiber:1.4, sodium:1, chol:0},
 ];
 
 function defaultDaily(){
@@ -242,9 +247,9 @@ function defaultDaily(){
     settings:{ weight:64.5, tdee:2400, proteinPerKg:2, carbTarget:260, fatMax:75 },
     meals:{
       coffee:[{foodId:'coffee', qty:1}],
-      lunch:[{foodId:'egg3',qty:4},{foodId:'rice',qty:140},{foodId:'nuts',qty:1},{foodId:'whey',qty:1},{foodId:'bread',qty:2}],
-      preworkout:[{foodId:'oats',qty:60},{foodId:'whey',qty:1}],
-      dinner:[{foodId:'egg3',qty:4},{foodId:'rice',qty:140},{foodId:'nuts',qty:1},{foodId:'whey',qty:1},{foodId:'bread',qty:2}],
+      lunch:[{foodId:'egg3',qty:3},{foodId:'rice',qty:20},{foodId:'whey',qty:1},{foodId:'coffee',qty:1},{foodId:'pumpkin',qty:2},{foodId:'sprouted',qty:2}],
+      preworkout:[{foodId:'oats',qty:6},{foodId:'whey',qty:1}],
+      dinner:[{foodId:'egg3',qty:3},{foodId:'rice',qty:20},{foodId:'whey',qty:1},{foodId:'pumpkin',qty:2},{foodId:'sprouted',qty:2},{foodId:'nuts',qty:1}],
       extra:[]
     }
   };
